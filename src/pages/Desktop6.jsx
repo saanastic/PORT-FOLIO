@@ -38,50 +38,51 @@ const COLUMN_COUNT = 6;
 const PHOTOS_PER_COLUMN = 5;
 
 const buildColumns = () => {
-  const cols = [];
-
-  for (let c = 0; c < COLUMN_COUNT; c++) {
-    const items = [];
-
-    for (let k = 0; k < PHOTOS_PER_COLUMN; k++) {
+  return Array.from({ length: COLUMN_COUNT }, (_, c) => {
+    return Array.from({ length: PHOTOS_PER_COLUMN }, (_, k) => {
       const idx = (c + k * COLUMN_COUNT) % BASE_PHOTOS.length;
 
-      items.push({
+      return {
         id: `${c}-${k}`,
         src: BASE_PHOTOS[idx],
-        height: HEIGHT_CYCLE[(c * 3 + k * 5) % HEIGHT_CYCLE.length],
-      });
-    }
-
-    cols.push(items);
-  }
-
-  return cols;
+        height: HEIGHT_CYCLE[
+          (c * 3 + k * 5) % HEIGHT_CYCLE.length
+        ],
+      };
+    });
+  });
 };
 
 const COLUMNS = buildColumns();
 
 const Desktop6 = () => {
   const rootRef = useRef(null);
-  const [inView, setInView] = useState(false);
 
-  // Only animate when the gallery is near or inside the viewport.
+  const [inView, setInView] = useState(false);
+  const [hasEntered, setHasEntered] = useState(false);
+
+  // Start loading images only when the gallery approaches the viewport.
   useEffect(() => {
     const el = rootRef.current;
     if (!el) return;
 
     if (!("IntersectionObserver" in window)) {
       setInView(true);
+      setHasEntered(true);
       return;
     }
 
     const observer = new IntersectionObserver(
       ([entry]) => {
         setInView(entry.isIntersecting);
+
+        if (entry.isIntersecting) {
+          setHasEntered(true);
+        }
       },
       {
         threshold: 0,
-        rootMargin: "100px 0px",
+        rootMargin: "400px 0px",
       }
     );
 
@@ -95,7 +96,7 @@ const Desktop6 = () => {
       ref={rootRef}
       className="relative w-full h-screen overflow-hidden flex items-center justify-center font-sans bg-[#AE3232]"
     >
-      {/* Moving photo wall */}
+      {/* MOVING PHOTO WALL */}
       <div className="absolute inset-0 z-0 flex gap-3.5 p-3.5 overflow-hidden">
         {COLUMNS.map((colItems, colIdx) => {
           const doubledItems = [...colItems, ...colItems];
@@ -108,7 +109,9 @@ const Desktop6 = () => {
             >
               <div
                 className={`flex flex-col gap-3.5 scroll-strip ${
-                  isEven ? "animate-scroll-down" : "animate-scroll-up"
+                  isEven
+                    ? "animate-scroll-down"
+                    : "animate-scroll-up"
                 }`}
                 style={{
                   animationPlayState: inView ? "running" : "paused",
@@ -121,11 +124,13 @@ const Desktop6 = () => {
                     style={{ height: `${item.height}px` }}
                   >
                     <img
-                      src={item.src}
+                      src={hasEntered ? item.src : undefined}
                       alt=""
+                      aria-hidden="true"
                       className="w-full h-full object-cover block"
-                      loading="lazy"
+                      loading="eager"
                       decoding="async"
+                      fetchPriority="low"
                       draggable={false}
                     />
 
@@ -138,10 +143,10 @@ const Desktop6 = () => {
         })}
       </div>
 
-      {/* Overlay */}
+      {/* RED OVERLAY */}
       <div className="absolute inset-0 z-[1] bg-[#AE3232]/50 pointer-events-none" />
 
-      {/* Foreground text */}
+      {/* FOREGROUND TEXT */}
       <div className="relative z-[3] text-center text-white px-5 flex flex-col items-center justify-center gap-6 w-full max-w-6xl pointer-events-none">
         <span className="font-mono text-[clamp(0.7rem,1vw,0.85rem)] tracking-[0.4em] uppercase text-white/80">
           Camera Roll
