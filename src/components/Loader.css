@@ -1,0 +1,81 @@
+
+.portfolio-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 999999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background: #a32636;
+  color: #ffffff;
+
+  opacity: 1;
+  visibility: visible;
+  pointer-events: all;
+
+  transition:
+    opacity 0.5s ease,
+    visibility 0.5s ease;
+}
+
+.portfolio-loader.loader-exit {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.loader-content {
+  width: min(280px, 75vw);
+  text-align: center;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.loader-name {
+  margin: 0 0 22px;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+}
+
+.loader-progress {
+  width: 100%;
+  height: 3px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.loader-progress-fill {
+  width: 35%;
+  height: 100%;
+  background: #ffffff;
+  animation: loader-progress 1.1s ease-in-out infinite;
+}
+
+.loader-caption {
+  margin: 13px 0 0;
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.18em;
+  opacity: 0.8;
+}
+
+@keyframes loader-progress {
+  0% {
+    transform: translateX(-110%);
+  }
+
+  100% {
+    transform: translateX(310%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loader-progress-fill {
+    animation-duration: 2.5s;
+  }
+
+  .portfolio-loader {
+    transition-duration: 0.2s;
+  }
+}

@@ -66,57 +66,74 @@ const CLOSING_LINES = [
 // ============================================================
 // HOOK — sequential line-by-line typewriter
 // ============================================================
-function useSequentialTypewriter(lines, { speed = 32, lineDelay = 350, startDelay = 300 } = {}, enabled = true) {
-  const [output, setOutput] = useState(() => lines.map(() => ''));
+
+function useSequentialTypewriter(
+  lines,
+  { speed = 32, lineDelay = 350, startDelay = 300 } = {},
+  enabled = true
+) {
+  const [output, setOutput] = useState(() => lines.map(() => ""));
   const [activeLine, setActiveLine] = useState(-1);
   const [done, setDone] = useState(false);
-  const startedRef = useRef(false);
 
   useEffect(() => {
-    if (!enabled || startedRef.current) return;
-    startedRef.current = true;
+    if (!enabled) return;
 
     let cancelled = false;
-    const timers = [];
+    let timer;
 
-    const typeLine = (li) => {
+    setOutput(lines.map(() => ""));
+    setActiveLine(-1);
+    setDone(false);
+
+    const typeLine = (lineIndex) => {
       if (cancelled) return;
-      if (li >= lines.length) {
+
+      if (lineIndex >= lines.length) {
         setDone(true);
         return;
       }
-      setActiveLine(li);
-      const text = lines[li].text;
-      let ci = 0;
 
-      const step = () => {
+      setActiveLine(lineIndex);
+
+      const text = lines[lineIndex].text;
+      let charIndex = 0;
+
+      const typeCharacter = () => {
         if (cancelled) return;
-        ci++;
-        setOutput((prev) => {
-          const next = [...prev];
-          next[li] = text.slice(0, ci);
+
+        charIndex++;
+
+        setOutput((previous) => {
+          const next = [...previous];
+          next[lineIndex] = text.slice(0, charIndex);
           return next;
         });
-        if (ci < text.length) {
-          timers.push(setTimeout(step, speed));
+
+        if (charIndex < text.length) {
+          timer = setTimeout(typeCharacter, speed);
         } else {
-          timers.push(setTimeout(() => typeLine(li + 1), lines[li].pauseAfter ?? lineDelay));
+          timer = setTimeout(
+            () => typeLine(lineIndex + 1),
+            lines[lineIndex].pauseAfter ?? lineDelay
+          );
         }
       };
-      step();
+
+      typeCharacter();
     };
 
-    timers.push(setTimeout(() => typeLine(0), startDelay));
+    timer = setTimeout(() => typeLine(0), startDelay);
 
     return () => {
       cancelled = true;
-      timers.forEach(clearTimeout);
+      clearTimeout(timer);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled]);
+  }, [enabled, lines, speed, lineDelay, startDelay]);
 
   return { output, activeLine, done };
 }
+
 
 // ============================================================
 // SUBCOMPONENT — Terminal line renderer

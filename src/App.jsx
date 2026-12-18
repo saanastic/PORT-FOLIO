@@ -1,9 +1,14 @@
-import { useRef, useEffect } from "react";
+
+import { useRef, useEffect, useState, useCallback } from "react";
 
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { Analytics } from "@vercel/analytics/react";
 
-import { Analytics } from "@vercel/analytics/react"
+import useAssetsReady from "./hooks/useAssetsReady";
+import Loader from "./components/Loader";
+
+import aboutImg from "./assets/image.png";
 
 import Desktop1 from "./pages/Desktop1";
 import Desktop2 from "./pages/Desktop2";
@@ -17,50 +22,62 @@ import Desktop9 from "./pages/Desktop9";
 
 gsap.registerPlugin(ScrollTrigger);
 
+const heroImg = "/img1.jpeg";
+const criticalImages = [heroImg, aboutImg];
+
 function App() {
   const scrollerRef = useRef(null);
+  const [heroIntroStarted, setHeroIntroStarted] = useState(false);
+
+  const ready = useAssetsReady(criticalImages, {
+    minMs: 500,
+    maxMs: 5000,
+  });
 
   useEffect(() => {
     const scroller = scrollerRef.current;
 
     if (!scroller) return;
 
-    ScrollTrigger.defaults({
-      scroller: scroller,
-    });
+    // Keep your custom scroll container as the default scroller.
+    ScrollTrigger.defaults({ scroller });
+  }, []);
 
-    const handleScroll = () => {
-      ScrollTrigger.update();
-    };
-
-    scroller.addEventListener("scroll", handleScroll);
-
-    const timeout = setTimeout(() => {
-      ScrollTrigger.refresh();
-    }, 100);
-
-    return () => {
-      scroller.removeEventListener("scroll", handleScroll);
-      clearTimeout(timeout);
-    };
+  // This runs only after the loader has completely faded out.
+  const handleLoaderHidden = useCallback(() => {
+    setHeroIntroStarted(true);
   }, []);
 
   return (
-    <div
-      ref={scrollerRef}
-      className="w-full h-screen overflow-y-auto overflow-x-hidden [-webkit-overflow-scrolling:touch]"
-    >
-      <Desktop1 scrollerRef={scrollerRef} />
-      <Desktop2 scrollerRef={scrollerRef} />
-      <Desktop3 scrollerRef={scrollerRef} />
-      <Desktop4 scrollerRef={scrollerRef} />
-      <Desktop5 scrollerRef={scrollerRef} />
-      <Desktop6 scrollerRef={scrollerRef} />
-      <Desktop7 scrollerRef={scrollerRef} />
-      <Desktop8 scrollerRef={scrollerRef} />
-      <Desktop9 scrollerRef={scrollerRef} />
-      <Analytics />
-    </div>
+    <>
+      <Loader ready={ready} onHidden={handleLoaderHidden} />
+
+      <div
+        ref={scrollerRef}
+        className="w-full h-screen overflow-y-auto overflow-x-hidden"
+        style={{
+          WebkitOverflowScrolling: "touch",
+          overscrollBehavior: "contain",
+          visibility: ready ? "visible" : "hidden",
+        }}
+      >
+        <Desktop1
+          scrollerRef={scrollerRef}
+          startIntro={heroIntroStarted}
+        />
+
+        <Desktop2 scrollerRef={scrollerRef} />
+        <Desktop3 scrollerRef={scrollerRef} />
+        <Desktop4 scrollerRef={scrollerRef} />
+        <Desktop5 scrollerRef={scrollerRef} />
+        <Desktop6 scrollerRef={scrollerRef} />
+        <Desktop7 scrollerRef={scrollerRef} />
+        <Desktop8 scrollerRef={scrollerRef} />
+        <Desktop9 scrollerRef={scrollerRef} />
+
+        <Analytics />
+      </div>
+    </>
   );
 }
 

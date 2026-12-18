@@ -1,3 +1,4 @@
+
 import React, { useEffect, useRef, useState } from "react";
 
 import photo1 from "../assets/photos/photo1.jpg";
@@ -28,27 +29,33 @@ const BASE_PHOTOS = [
   photo16, photo17, photo18, photo19, photo20,
 ];
 
-const HEIGHT_CYCLE = [340, 240, 420, 280, 380, 260, 400, 300, 440, 250, 330, 290];
+const HEIGHT_CYCLE = [
+  340, 240, 420, 280, 380, 260,
+  400, 300, 440, 250, 330, 290,
+];
 
 const COLUMN_COUNT = 6;
 const PHOTOS_PER_COLUMN = 5;
 
-// Each column gets 5 photos, offset so neighbouring columns look different.
-// Same 20 photos are reused, but we only render ~30 unique cards (60 with loop copy)
 const buildColumns = () => {
   const cols = [];
+
   for (let c = 0; c < COLUMN_COUNT; c++) {
     const items = [];
+
     for (let k = 0; k < PHOTOS_PER_COLUMN; k++) {
       const idx = (c + k * COLUMN_COUNT) % BASE_PHOTOS.length;
+
       items.push({
         id: `${c}-${k}`,
         src: BASE_PHOTOS[idx],
         height: HEIGHT_CYCLE[(c * 3 + k * 5) % HEIGHT_CYCLE.length],
       });
     }
+
     cols.push(items);
   }
+
   return cols;
 };
 
@@ -56,27 +63,39 @@ const COLUMNS = buildColumns();
 
 const Desktop6 = () => {
   const rootRef = useRef(null);
-  const [inView, setInView] = useState(true);
+  const [inView, setInView] = useState(false);
 
-  // Pause animations when this section is off-screen
+  // Only animate when the gallery is near or inside the viewport.
   useEffect(() => {
     const el = rootRef.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
+    if (!el) return;
+
+    if (!("IntersectionObserver" in window)) {
+      setInView(true);
+      return;
+    }
 
     const observer = new IntersectionObserver(
-      ([entry]) => setInView(entry.isIntersecting),
-      { threshold: 0.05 }
+      ([entry]) => {
+        setInView(entry.isIntersecting);
+      },
+      {
+        threshold: 0,
+        rootMargin: "100px 0px",
+      }
     );
+
     observer.observe(el);
+
     return () => observer.disconnect();
   }, []);
 
   return (
-    <div
+    <section
       ref={rootRef}
       className="relative w-full h-screen overflow-hidden flex items-center justify-center font-sans bg-[#AE3232]"
     >
-      {/* Continuous moving masonry wall */}
+      {/* Moving photo wall */}
       <div className="absolute inset-0 z-0 flex gap-3.5 p-3.5 overflow-hidden">
         {COLUMNS.map((colItems, colIdx) => {
           const doubledItems = [...colItems, ...colItems];
@@ -91,7 +110,9 @@ const Desktop6 = () => {
                 className={`flex flex-col gap-3.5 scroll-strip ${
                   isEven ? "animate-scroll-down" : "animate-scroll-up"
                 }`}
-                style={{ animationPlayState: inView ? "running" : "paused" }}
+                style={{
+                  animationPlayState: inView ? "running" : "paused",
+                }}
               >
                 {doubledItems.map((item, idx) => (
                   <div
@@ -106,16 +127,8 @@ const Desktop6 = () => {
                       loading="lazy"
                       decoding="async"
                       draggable={false}
-                      onError={(e) => {
-                        e.currentTarget.style.display = "none";
-                        if (e.currentTarget.parentElement) {
-                          e.currentTarget.parentElement.style.background =
-                            "rgba(0,0,0,0.2)";
-                        }
-                      }}
                     />
 
-                    {/* Single cheap overlay instead of per-card opacity/saturate filters */}
                     <div className="absolute inset-0 bg-[#AE3232]/25 group-hover:bg-transparent transition-colors duration-300 pointer-events-none" />
                   </div>
                 ))}
@@ -125,11 +138,11 @@ const Desktop6 = () => {
         })}
       </div>
 
-      {/* Subtle overlay */}
-      <div className="absolute inset-0 z-1 bg-[#AE3232]/50 pointer-events-none" />
+      {/* Overlay */}
+      <div className="absolute inset-0 z-[1] bg-[#AE3232]/50 pointer-events-none" />
 
       {/* Foreground text */}
-      <div className="relative z-3 text-center text-white px-5 flex flex-col items-center justify-center gap-6 w-full max-w-6xl pointer-events-none">
+      <div className="relative z-[3] text-center text-white px-5 flex flex-col items-center justify-center gap-6 w-full max-w-6xl pointer-events-none">
         <span className="font-mono text-[clamp(0.7rem,1vw,0.85rem)] tracking-[0.4em] uppercase text-white/80">
           Camera Roll
         </span>
@@ -165,13 +178,21 @@ const Desktop6 = () => {
 
       <style>{`
         @keyframes scrollUp {
-          from { transform: translate3d(0, 0, 0); }
-          to   { transform: translate3d(0, -50%, 0); }
+          from {
+            transform: translate3d(0, 0, 0);
+          }
+          to {
+            transform: translate3d(0, -50%, 0);
+          }
         }
 
         @keyframes scrollDown {
-          from { transform: translate3d(0, -50%, 0); }
-          to   { transform: translate3d(0, 0, 0); }
+          from {
+            transform: translate3d(0, -50%, 0);
+          }
+          to {
+            transform: translate3d(0, 0, 0);
+          }
         }
 
         .scroll-strip {
@@ -179,8 +200,13 @@ const Desktop6 = () => {
           backface-visibility: hidden;
         }
 
-        .animate-scroll-up   { animation: scrollUp 45s linear infinite; }
-        .animate-scroll-down { animation: scrollDown 45s linear infinite; }
+        .animate-scroll-up {
+          animation: scrollUp 45s linear infinite;
+        }
+
+        .animate-scroll-down {
+          animation: scrollDown 45s linear infinite;
+        }
 
         .photo-card {
           transition: transform 0.3s ease-out, box-shadow 0.1s ease-out;
@@ -195,10 +221,13 @@ const Desktop6 = () => {
         }
 
         @media (prefers-reduced-motion: reduce) {
-          .animate-scroll-up, .animate-scroll-down { animation: none; }
+          .animate-scroll-up,
+          .animate-scroll-down {
+            animation: none;
+          }
         }
       `}</style>
-    </div>
+    </section>
   );
 };
 
