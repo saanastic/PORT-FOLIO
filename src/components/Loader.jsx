@@ -1,8 +1,7 @@
-
 import { useEffect, useState } from "react";
 import "./Loader.css";
 
-export default function Loader({ ready, onHidden }) {
+export default function Loader({ ready, progress = 0, onHidden }) {
   const [mounted, setMounted] = useState(true);
   const [exiting, setExiting] = useState(false);
 
@@ -43,11 +42,28 @@ export default function Loader({ ready, onHidden }) {
       <div className="loader-content">
         <p className="loader-name">SAANVI ARORA</p>
 
-        <div className="loader-progress">
-          <div className="loader-progress-fill" />
+        <div
+          className="loader-progress"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={progress}
+        >
+          <div
+            className="loader-progress-fill"
+            style={{ width: `${progress}%` }}
+          />
         </div>
 
-        <p className="loader-caption">PREPARING YOUR EXPERIENCE</p>
+        <div className="loader-bottom">
+          <p className="loader-caption">
+            PREPARING YOUR EXPERIENCE
+          </p>
+
+          <span className="loader-percentage">
+            {progress}%
+          </span>
+        </div>
       </div>
     </div>
   );

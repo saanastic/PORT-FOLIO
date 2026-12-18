@@ -1,29 +1,18 @@
-
 import { useEffect, useState } from "react";
 
 const REQUIRED_FONTS = [
-  '400 1em "Anton"',
-  '400 1em "Splash"',
-  '400 1em "Babylonica"',
-  '400 1em "Bonheur Royale"',
-  '100 1em "Lato"',
-  '300 1em "Lato"',
-  '400 1em "Lato"',
-  '700 1em "Lato"',
-  '900 1em "Lato"',
+  '400 16px "Anton"',
+  '400 16px "Splash"',
+  '400 16px "Babylonica"',
+  '400 16px "Bonheur Royale"',
+  '100 16px "Lato"',
+  '300 16px "Lato"',
+  '400 16px "Lato"',
+  '700 16px "Lato"',
+  '900 16px "Lato"',
 ];
 
-function waitForWindowLoad() {
-  if (document.readyState === "complete") {
-    return Promise.resolve();
-  }
-
-  return new Promise((resolve) => {
-    window.addEventListener("load", resolve, { once: true });
-  });
-}
-
-function waitForImage(url) {
+function loadImage(url) {
   return new Promise((resolve) => {
     if (!url) {
       resolve();
@@ -31,25 +20,55 @@ function waitForImage(url) {
     }
 
     const img = new Image();
+    let finished = false;
 
-    const finish = () => resolve();
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      resolve();
+    };
 
-    img.onload = finish;
+    img.onload = async () => {
+      try {
+        if (img.decode) await img.decode();
+      } catch {
+        // The image loaded, even if decode() was unavailable or rejected.
+      }
+
+      finish();
+    };
+
     img.onerror = finish;
-
     img.src = url;
 
     if (img.complete) {
-      finish();
-      return;
-    }
-
-    if (img.decode) {
-      img.decode().then(finish).catch(() => {
-        if (img.complete) finish();
-      });
+      if (img.naturalWidth === 0) {
+        finish();
+      } else if (img.decode) {
+        img.decode().then(finish).catch(finish);
+      } else {
+        finish();
+      }
     }
   });
+}
+
+// Reusable image preloader for later sections.
+export async function preloadImages(urls = [], onProgress) {
+  const uniqueUrls = [...new Set(urls.filter(Boolean))];
+
+  if (uniqueUrls.length === 0) return;
+
+  let completed = 0;
+
+  await Promise.allSettled(
+    uniqueUrls.map(async (url) => {
+      await loadImage(url);
+
+      completed += 1;
+      onProgress?.(completed, uniqueUrls.length);
+    })
+  );
 }
 
 async function waitForFonts() {
@@ -68,21 +87,47 @@ async function waitForFonts() {
 
 export default function useAssetsReady(
   images = [],
-  { minMs = 500, maxMs = 5000 } = {}
+  { minMs = 500, maxMs = 8000 } = {}
 ) {
   const [ready, setReady] = useState(false);
+  const [progress, setProgress] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
-    let minTimer;
     let maxTimer;
+    let minTimer;
 
     const startTime = Date.now();
+    const uniqueImages = [...new Set(images.filter(Boolean))];
+
+    const totalTasks = uniqueImages.length + 1;
+    let completedTasks = 0;
+
+    const updateProgress = () => {
+      if (cancelled) return;
+
+      const value = Math.round(
+        (completedTasks / totalTasks) * 100
+      );
+
+      setProgress(Math.min(value, 99));
+    };
+
+    const fontTask = waitForFonts().then(() => {
+      completedTasks += 1;
+      updateProgress();
+    });
+
+    const imageTasks = uniqueImages.map((url) =>
+      loadImage(url).then(() => {
+        completedTasks += 1;
+        updateProgress();
+      })
+    );
 
     const assetsPromise = Promise.allSettled([
-      waitForFonts(),
-      waitForWindowLoad(),
-      ...images.map(waitForImage),
+      fontTask,
+      ...imageTasks,
     ]);
 
     const timeoutPromise = new Promise((resolve) => {
@@ -106,6 +151,7 @@ export default function useAssetsReady(
       }
 
       if (!cancelled) {
+        setProgress(100);
         setReady(true);
       }
     }
@@ -114,10 +160,10 @@ export default function useAssetsReady(
 
     return () => {
       cancelled = true;
-      clearTimeout(minTimer);
       clearTimeout(maxTimer);
+      clearTimeout(minTimer);
     };
   }, [images, minMs, maxMs]);
 
-  return ready;
+  return { ready, progress };
 }
